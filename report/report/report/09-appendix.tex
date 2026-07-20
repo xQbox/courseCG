@@ -1,0 +1,143 @@
+\chapter*{ПРИЛОЖЕНИЕ А}
+\addcontentsline{toc}{chapter}{ПРИЛОЖЕНИЕ А}
+
+В приложении приведены листинги ключевых модулей программы.
+
+\lstset{
+    language=C,
+    basicstyle=\footnotesize\ttfamily,
+    keywordstyle=\bfseries,
+    commentstyle=\itshape,
+    columns=fullflexible,
+    breaklines=true,
+    showstringspaces=false,
+    numbers=left,
+    numberstyle=\tiny,
+    frame=single,
+    xleftmargin=1.5em,
+}
+
+\section*{Метрика и инициализация луча (metric.c)}
+
+\begin{lstlisting}
+double f_metric(double r) { return 1.0 - RS / r; }
+
+void to_spherical(vec3_t p, double *r, double *theta, double *phi)
+{
+    double rr = len(p);
+    double c = p.z / rr;
+    if (c < -1.0) c = -1.0;
+    if (c >  1.0) c =  1.0;
+    *r = rr;
+    *theta = acos(c);            /* polar angle from +Z */
+    *phi = atan2(p.y, p.x);
+}
+
+geo_state_t init_ray(ray_t ray, double *E_out)
+{
+    double r, theta, phi;
+    to_spherical(ray.origin, &r, &theta, &phi);
+    double st = sin(theta), ct = cos(theta);
+    double sp = sin(phi),   cp = cos(phi);
+    double dx = ray.dir.x, dy = ray.dir.y, dz = ray.dir.z;
+
+    double dr     =  st*cp*dx + st*sp*dy + ct*dz;
+    double dtheta = (ct*cp*dx + ct*sp*dy - st*dz) / r;
+    double dphi   = (-sp*dx + cp*dy) / (r*st);
+
+    double f = f_metric(r);
+    double dt_dL = sqrt(dr*dr/f + r*r*(dtheta*dtheta + st*st*dphi*dphi));
+    *E_out = f * dt_dL;
+    return (geo_state_t){ r, theta, phi, dr, dtheta, dphi };
+}
+\end{lstlisting}
+
+\section*{Геодезические уравнения и схемы (geodesic.c)}
+
+\begin{lstlisting}
+geo_state_t geodesic_rhs(geo_state_t s, double E)
+{
+    double r = s.r, theta = s.theta;
+    double dr = s.dr, dtheta = s.dtheta, dphi = s.dphi;
+    double f = 1.0 - RS/r, dt_dL = E/f;
+    double st = sin(theta), ct = cos(theta);
+    double st_safe = (fabs(st) < 1e-6) ? 1e-6 : st;   /* pole guard */
+
+    double d2r = -(RS/(2*r*r))*f*dt_dL*dt_dL + (RS/(2*r*r*f))*dr*dr
+               + r*(dtheta*dtheta + st*st*dphi*dphi);
+    double d2theta = -2*dr*dtheta/r + st*ct*dphi*dphi;
+    double d2phi   = -2*dr*dphi/r - 2*(ct/st_safe)*dtheta*dphi;
+    return (geo_state_t){ dr, dtheta, dphi, d2r, d2theta, d2phi };
+}
+
+geo_state_t rk2_step(geo_state_t s, double E, double h)   /* midpoint */
+{
+    geo_state_t k1 = geodesic_rhs(s, E);
+    geo_state_t k2 = geodesic_rhs(gs_axpy(s, 0.5*h, k1), E);
+    return gs_axpy(s, h, k2);
+}
+
+geo_state_t rk4_step(geo_state_t s, double E, double h)   /* classic RK4 */
+{
+    geo_state_t k1 = geodesic_rhs(s, E);
+    geo_state_t k2 = geodesic_rhs(gs_axpy(s, 0.5*h, k1), E);
+    geo_state_t k3 = geodesic_rhs(gs_axpy(s, 0.5*h, k2), E);
+    geo_state_t k4 = geodesic_rhs(gs_axpy(s, h, k3), E);
+    geo_state_t sum = gs_add(gs_add(k1, gs_scale(k2,2.0)),
+                             gs_add(gs_scale(k3,2.0), k4));
+    return gs_axpy(s, h/6.0, sum);
+}
+
+geo_state_t integ_step(geo_state_t s, double E, double h, integ_scheme_t sc)
+{
+    switch (sc) {
+        case SCHEME_RK2:        return rk2_step(s, E, h);
+        case SCHEME_ROSENBROCK: return rosenbrock_step(s, E, h);
+        default:                return rk4_step(s, E, h);
+    }
+}
+\end{lstlisting}
+
+\section*{Трассировка луча (trace.c)}
+
+\begin{lstlisting}
+hit_t trace_ray(geo_state_t s, double E, geo_params_t p)
+{
+    hit_t res = { HIT_BG, 0, {0,0,0}, {0,0,0}, 0, 0 };
+    vec3_t prev = sph_to_cart(s);
+    for (int i = 0; i < p.max_steps; i++) {
+        double h_step = p.h;
+        if (p.adaptive && s.r > 5.0) {              /* big steps far away */
+            h_step = p.h * (s.r / 5.0);
+            if (h_step > p.h * 16.0) h_step = p.h * 16.0;
+        }
+        s = integ_step(s, E, h_step, p.scheme);
+        if (!isfinite(s.r) || s.r <= RS*1.001) { res.kind = HIT_SHADOW; break; }
+
+        vec3_t cur = sph_to_cart(s);
+        if (prev.y*cur.y < 0.0) {                   /* equatorial plane crossing */
+            double rho = hypot(cur.x, cur.z);
+            if (rho >= p.disk_r1 && rho <= p.disk_r2) {
+                double t = prev.y / (prev.y - cur.y);
+                vec3_t xi = add(prev, scale(sub(cur, prev), t));
+                res.kind = HIT_DISK; res.disk_radius = hypot(xi.x, xi.z);
+                break;
+            }
+        }
+        int hit_src = 0;
+        for (int k = 0; k < p.n_sources; k++)
+            if (len(sub(cur, p.sources[k].center)) <= p.sources[k].radius) {
+                res.kind = HIT_SOURCE; res.src_color = p.sources[k].color;
+                hit_src = 1; break;
+            }
+        if (hit_src) break;
+
+        if (s.r > p.escape_r && s.dr > 0.0) {       /* escaped -> background */
+            res.kind = HIT_BG; res.dir = velocity_to_cartesian(s);
+            break;
+        }
+        prev = cur;
+    }
+    return res;
+}
+\end{lstlisting}

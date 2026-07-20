@@ -1,0 +1,252 @@
+\chapter{Технологическая часть}
+
+В данном разделе обосновывается выбор средств реализации, описываются входные
+и выходные данные, ключевые алгоритмы и тестирование программы.
+
+\lstset{
+    language=C,
+    basicstyle=\footnotesize\ttfamily,
+    keywordstyle=\bfseries,
+    commentstyle=\itshape,
+    columns=fullflexible,
+    breaklines=true,
+    showstringspaces=false,
+    numbers=left,
+    numberstyle=\tiny,
+    frame=single,
+    xleftmargin=1.5em,
+}
+
+\section{Выбор средств реализации}
+
+Программа реализована на языке \textbf{C}~\cite{kr} (стандарт C11), компилятор
+\textbf{gcc}. Выбор обоснован характером задачи --- многократным численным
+интегрированием для каждого из десятков тысяч лучей: язык C даёт высокую
+производительность скалярных вычислений, прямой контроль над памятью и
+переносимость. Применяются:
+\begin{itemize}[label=---]
+    \item \textbf{SDL2}~\cite{sdl} --- создание окна, обработка ввода (мышь, клавиатура) и
+    вывод растрового кадра через потоковую текстуру; используется программный
+    рендерер SDL, что обходит проблему создания контекста на целевом дисплее;
+    \item \textbf{OpenMP} --- распараллеливание независимого цикла по пикселям
+    на все ядра процессора;
+    \item \textbf{Makefile} --- раздельная компиляция модулей с автоматическим
+    учётом зависимостей от заголовков.
+\end{itemize}
+
+\section{Входные и выходные данные}
+
+\textbf{Входные данные:}
+\begin{itemize}[label=---]
+    \item параметры орбитальной камеры: азимут, возвышение, радиус, угол обзора;
+    \item параметры аккреционного диска: внутренний и внешний радиусы;
+    \item параметры интегрирования: шаг $h$, максимальное число шагов, схема
+    (RK2, RK4 или Розенброка);
+    \item источники света: положение, радиус, цвет;
+    \item затеняемые объекты (сферы): положение, радиус, материал (цвет,
+    коэффициенты Фонга, отражение, прозрачность, показатель преломления);
+    \item разрешение кадра.
+\end{itemize}
+\textbf{Выходные данные} --- растровое изображение: в окне (SDL2) либо в файле
+формата PPM. В интерактивном режиме управление: перетаскивание ЛКМ --- поворот
+камеры, колесо --- масштаб, \texttt{Esc} --- выход.
+
+\section{Инициализация луча}
+
+Камерный луч (декартовы позиция и направление) переводится в сферическое
+состояние, а скорости проецируются на сферический базис; вычисляется
+сохраняющаяся энергия $E$, нормирующая луч на нуль-геодезику.
+
+\begin{lstlisting}
+geo_state_t init_ray(ray_t ray, double *E_out)
+{
+    double r, theta, phi;
+    to_spherical(ray.origin, &r, &theta, &phi);
+    double st = sin(theta), ct = cos(theta);
+    double sp = sin(phi),   cp = cos(phi);
+    double dx = ray.dir.x, dy = ray.dir.y, dz = ray.dir.z;
+
+    double dr     =  st*cp*dx + st*sp*dy + ct*dz;
+    double dtheta = (ct*cp*dx + ct*sp*dy - st*dz) / r;
+    double dphi   = (-sp*dx + cp*dy) / (r*st);
+
+    double f = f_metric(r);
+    double dt_dL = sqrt(dr*dr/f + r*r*(dtheta*dtheta + st*st*dphi*dphi));
+    *E_out = f * dt_dL;
+    return (geo_state_t){ r, theta, phi, dr, dtheta, dphi };
+}
+\end{lstlisting}
+
+\section{Геодезические уравнения и схемы интегрирования}
+
+Правые части системы 6 ОДУ вычисляются скалярно для одного луча; пара
+$\cos\theta/\sin\theta$ защищена от полюса.
+
+\begin{lstlisting}
+geo_state_t geodesic_rhs(geo_state_t s, double E)
+{
+    double r = s.r, theta = s.theta;
+    double dr = s.dr, dtheta = s.dtheta, dphi = s.dphi;
+    double f = 1.0 - RS/r, dt_dL = E/f;
+    double st = sin(theta), ct = cos(theta);
+    double st_safe = (fabs(st) < 1e-6) ? 1e-6 : st;   /* pole guard */
+
+    double d2r = -(RS/(2*r*r))*f*dt_dL*dt_dL + (RS/(2*r*r*f))*dr*dr
+               + r*(dtheta*dtheta + st*st*dphi*dphi);
+    double d2theta = -2*dr*dtheta/r + st*ct*dphi*dphi;
+    double d2phi   = -2*dr*dphi/r - 2*(ct/st_safe)*dtheta*dphi;
+    return (geo_state_t){ dr, dtheta, dphi, d2r, d2theta, d2phi };
+}
+\end{lstlisting}
+
+Реализованы \textbf{три схемы} численного интегрирования~\cite{hairer} (выбор --- параметр
+сцены): \textbf{RK2} (метод средней точки, 2-й порядок), \textbf{RK4}
+(классический, 4-й порядок) и полунеявная схема \textbf{Розенброка}
+(линеаризованный неявный метод: на каждом шаге численно строится якобиан
+$6{\times}6$ и решается линейная система методом Гаусса). Их сравнение --- в
+исследовательской части. Шаг RK4:
+
+\begin{lstlisting}
+geo_state_t rk4_step(geo_state_t s, double E, double h)
+{
+    geo_state_t k1 = geodesic_rhs(s, E);
+    geo_state_t k2 = geodesic_rhs(gs_axpy(s, 0.5*h, k1), E);
+    geo_state_t k3 = geodesic_rhs(gs_axpy(s, 0.5*h, k2), E);
+    geo_state_t k4 = geodesic_rhs(gs_axpy(s, h,     k3), E);
+    /* s + (h/6)(k1 + 2k2 + 2k3 + k4) */
+    return gs_axpy(s, h/6.0, gs_add(gs_add(k1, gs_scale(k2, 2.0)),
+                                    gs_add(gs_scale(k3, 2.0), k4)));
+}
+\end{lstlisting}
+
+\section{Трассировка луча и определение судьбы}
+
+Каждый луч прослеживается по шагам до развязки; проверяются горизонт, диск,
+источники и уход на бесконечность.
+
+\begin{lstlisting}
+hit_t trace_ray(geo_state_t s, double E, geo_params_t p)
+{
+    hit_t res = { HIT_BG, 0, {0,0,0}, {0,0,0}, 0, 0 };
+    vec3_t prev = sph_to_cart(s);
+    for (int i = 0; i < p.max_steps; i++) {
+        s = integ_step(s, E, h_step, p.scheme);          /* RK2/RK4/Rosenbrock */
+        if (!isfinite(s.r) || s.r <= RS*1.001) { res.kind = HIT_SHADOW; break; }
+        vec3_t cur = sph_to_cart(s);
+        if (prev.y*cur.y < 0.0 && in_disk_ring(cur, p)) { /* y=0 crossing */
+            res.kind = HIT_DISK; res.disk_radius = disk_hit_radius(prev, cur);
+            break;
+        }
+        if (source_hit(cur, p, &res.src_color)) { res.kind = HIT_SOURCE; break; }
+        if (s.r > p.escape_r && s.dr > 0.0) {
+            res.kind = HIT_BG; res.dir = velocity_to_cartesian(s); break;
+        }
+        prev = cur;
+    }
+    return res;
+}
+\end{lstlisting}
+
+\section{Глобальная модель освещения}
+
+При попадании в затеняемый объект цвет вычисляется рекурсивно (модель Уиттеда):
+локальный Фонг с теневыми лучами плюс вклады отражённого и преломлённого лучей,
+каждый из которых снова трассируется как геодезическая.
+
+\begin{lstlisting}
+vec3_t trace_and_shade(ray_t ray, geo_params_t p, int depth)
+{
+    double E;
+    geo_state_t s = init_ray(ray, &E);
+    hit_t hit = trace_ray(s, E, p);
+    switch (hit.kind) {
+        case HIT_SHADOW: case HIT_BG: return (vec3_t){0,0,0};
+        case HIT_DISK:   return disk_color(hit.disk_radius, p.disk_r1, p.disk_r2);
+        case HIT_SOURCE: return hit.src_color;
+        case HIT_OBJECT: {
+            material_t m = p.objects[hit.obj].mat;
+            vec3_t I = hit.hit_dir, N = hit.normal;
+            vec3_t col = phong(hit.hit_pos, N, scale(I, -1.0), m, p);
+            if (depth < MAX_DEPTH) {
+                if (m.reflect > 0.0) {                  /* reflection (geodesic) */
+                    ray_t rr = { add(hit.hit_pos, scale(N, 1e-3)), reflect_dir(I, N) };
+                    col = add(col, scale(trace_and_shade(rr, p, depth+1), m.reflect));
+                }
+                if (m.transparency > 0.0) {             /* refraction (geodesic) */
+                    vec3_t td;
+                    if (refract_dir(I, N, m.ior, &td)) {
+                        ray_t tr = { add(hit.hit_pos, scale(td, 1e-3)), td };
+                        col = add(col, scale(trace_and_shade(tr, p, depth+1), m.transparency));
+                    }
+                }
+            }
+            return col;
+        }
+    }
+    return (vec3_t){0,0,0};
+}
+\end{lstlisting}
+
+Локальная составляющая (модель Фонга) с теневыми лучами:
+
+\begin{lstlisting}
+vec3_t phong(vec3_t P, vec3_t N, vec3_t V, material_t m, geo_params_t p)
+{
+    vec3_t col = scale(m.color, m.ambient);              /* ambient */
+    for (int i = 0; i < p.n_sources; i++) {
+        if (in_shadow(P, i, p)) continue;                /* shadow ray (geodesic) */
+        vec3_t L = norm(sub(p.sources[i].center, P));
+        double d = fmax(0.0, dot(N, L));
+        col = add(col, scale(vmul(m.color, p.sources[i].color), m.diffuse * d));
+        vec3_t H = norm(add(L, V));
+        double sp = pow(fmax(0.0, dot(N, H)), m.shininess);
+        col = add(col, scale(p.sources[i].color, m.specular * sp));
+    }
+    return col;
+}
+\end{lstlisting}
+
+\section{Оптимизация}
+
+Применены три оптимизации (численные результаты --- в исследовательской части):
+\begin{itemize}[label=---]
+    \item \textbf{распараллеливание (OpenMP)} --- цикл по пикселям независим,
+    поэтому он размечен директивой с динамической балансировкой (лучи сильно
+    различаются по стоимости):
+\begin{lstlisting}
+#pragma omp parallel for schedule(dynamic, 4) reduction(+:esum, ecount)
+for (int y = 0; y < h; y++)
+    for (int x = 0; x < w; x++) {
+        ray_t ray = camera_ray(basis, x, y, w, h);
+        double E; geo_state_t s = init_ray(ray, &E);
+        hit_t hit = trace_ray(s, E, gp);
+        px[y*w + x] = pack_color(color_of(hit));
+    }
+\end{lstlisting}
+    \item \textbf{адаптивный шаг} --- крупный вдали от чёрной дыры (слабое поле),
+    мелкий у диска и фотонной сферы, где важна точность;
+    \item \textbf{флаги компилятора} \texttt{-O3 -march=native} (векторизация
+    SSE/AVX, развёртка циклов). Флаг \texttt{-ffast-math} не используется, так
+    как он отключает проверки \texttt{isfinite}, которыми отбраковываются
+    «разлетевшиеся» вблизи горизонта лучи.
+\end{itemize}
+
+\section{Тестирование}
+
+Корректность проверяется собственным набором модульных тестов (макросы
+сравнения с допуском, цель \texttt{make test}); результаты эталонов вычислены
+аналитически. Покрыты:
+\begin{itemize}[label=---]
+    \item векторные операции (скалярное, векторное произведение, длина,
+    нормировка, защита от нулевого вектора);
+    \item метрика: обратимость преобразования декарт~$\leftrightarrow$~сфера,
+    значение $f(r)$, корректность \texttt{init\_ray};
+    \item камера: ортонормированность базиса, направление центрального пикселя,
+    ограничения зума;
+    \item геодезики: \textbf{сохранение момента импульса} $L = r^2\sin^2\theta\,
+    \dot\varphi$ вдоль луча для всех трёх схем, причём RK4 точнее RK2;
+    \item трассировка: классификация (тень / фон / источник);
+    \item диск: убывание яркости от внутреннего края к внешнему, диапазон цвета.
+\end{itemize}
+Все 58 проверок проходят, в том числе при сборке со строгими флагами
+\texttt{-Wall -Werror -Wextra}.

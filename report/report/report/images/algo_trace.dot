@@ -1,0 +1,40 @@
+digraph trace {
+  graph [fontname="DejaVu Sans", fontsize=12, ranksep=0.38];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box];
+  edge  [fontname="DejaVu Sans", fontsize=10];
+
+  start  [shape=ellipse, label="Начало: состояние луча, E"];
+  step   [label="Шаг интегрирования\n(RK2 / RK4 / Розенброк)"];
+  hor    [shape=diamond, label="r ≤ r_s или\nне конечно?"];
+  shadow [label="Тень (HIT_SHADOW)"];
+  disk   [shape=diamond, label="Пересёк диск\nв кольце?"];
+  diskhit[label="Диск (HIT_DISK)"];
+  src    [shape=diamond, label="Попал в\nисточник?"];
+  srchit [label="Источник (HIT_SOURCE)"];
+  obj    [shape=diamond, label="Попал в\nобъект?"];
+  objhit [label="Объект (HIT_OBJECT)"];
+  esc    [shape=diamond, label="r > escape\nи наружу?"];
+  bg     [label="Фон (HIT_BG)"];
+  maxd   [shape=diamond, label="Число шагов\n< max_steps?"];
+  done   [shape=ellipse, label="Конец: тип попадания"];
+
+  start -> step -> hor;
+  hor  -> shadow  [label="да"];
+  hor  -> disk    [label="нет"];
+  disk -> diskhit [label="да"];
+  disk -> src     [label="нет"];
+  src  -> srchit  [label="да"];
+  src  -> obj     [label="нет"];
+  obj  -> objhit  [label="да"];
+  obj  -> esc     [label="нет"];
+  esc  -> bg      [label="да"];
+  esc  -> maxd    [label="нет"];
+  maxd -> step    [label="да"];
+  maxd -> bg      [label="нет"];
+
+  shadow  -> done;
+  diskhit -> done;
+  srchit  -> done;
+  objhit  -> done;
+  bg      -> done;
+}

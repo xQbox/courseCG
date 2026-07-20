@@ -1,0 +1,113 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Трассировка луча" id="trace">
+    <mxGraphModel dx="2692" dy="1596" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="1654" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="input" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Входные данные:&lt;div&gt;&amp;nbsp;луч (o, d), глубина рекурсии depth&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="480" x="929" y="146" as="geometry" />
+        </mxCell>
+        <mxCell id="isect" parent="1" style="shape=process;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Найти ближайшее пересечение луча со всеми объектами сцены (минимальное t &amp;gt; 0)" vertex="1">
+          <mxGeometry height="70" width="480" x="929" y="256" as="geometry" />
+        </mxCell>
+        <mxCell id="EZH729AAge25uGuWokTB-4" edge="1" parent="1" source="hit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=18;" target="pn">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="hit" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Пересечение найдено?" vertex="1">
+          <mxGeometry height="90" width="480" x="929" y="366" as="geometry" />
+        </mxCell>
+        <mxCell id="EZH729AAge25uGuWokTB-7" edge="1" parent="1" source="bg" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;fontSize=18;" target="output">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1721" y="1303" />
+              <mxPoint x="1169" y="1303" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bg" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Цвет пикселя = цвет фона" vertex="1">
+          <mxGeometry height="70" width="480" x="1481" y="606" as="geometry" />
+        </mxCell>
+        <mxCell id="pn" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Вычислить точку пересечения P и нормаль N" vertex="1">
+          <mxGeometry height="70" width="480" x="587" y="606" as="geometry" />
+        </mxCell>
+        <mxCell id="shade" parent="1" style="shape=process;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Вычислить локальное освещение по модели Блинна–Фонга с учётом теней" vertex="1">
+          <mxGeometry height="70" width="480" x="587" y="746" as="geometry" />
+        </mxCell>
+        <mxCell id="EZH729AAge25uGuWokTB-8" edge="1" parent="1" source="depth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=18;" target="output">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1169" y="925" />
+              <mxPoint x="1169" y="1236" />
+              <mxPoint x="826" y="1236" />
+              <mxPoint x="826" y="1303" />
+              <mxPoint x="1169" y="1303" />
+            </Array>
+            <mxPoint x="1169" y="1303" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="depth" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="depth &amp;lt; MAX_DEPTH?" vertex="1">
+          <mxGeometry height="90" width="480" x="587" y="880" as="geometry" />
+        </mxCell>
+        <mxCell id="sec" parent="1" style="shape=process;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Трассировать отражённый и преломлённый лучи: рекурсивный вызов trace(depth + 1)" vertex="1">
+          <mxGeometry height="70" width="480" x="250" y="1043" as="geometry" />
+        </mxCell>
+        <mxCell id="output" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Выходные данные: цвет пикселя" vertex="1">
+          <mxGeometry height="70" width="480" x="929" y="1427" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="input">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1169" y="106" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="input" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="isect">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="isect" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="hit">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="hit" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;fontSize=18;" target="bg" value="Нет">
+          <mxGeometry relative="1" x="-0.9014" y="14" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="pn" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;fontSize=18;" target="shade">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1161" y="842" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="shade" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="depth">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="depth" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;fontSize=18;" target="sec" value="Да">
+          <mxGeometry relative="1" x="-0.8884" y="-11" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e10" edge="1" parent="1" source="sec" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=18;" target="output">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="490" y="1236" />
+              <mxPoint x="826" y="1236" />
+              <mxPoint x="826" y="1303" />
+              <mxPoint x="1169" y="1303" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e12" edge="1" parent="1" source="output" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1169" y="1548.0000000000005" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="EZH729AAge25uGuWokTB-5" parent="1" style="text;html=1;whiteSpace=wrap;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;rounded=0;fontSize=18;" value="Да" vertex="1">
+          <mxGeometry height="30" width="60" x="891" y="381" as="geometry" />
+        </mxCell>
+        <mxCell id="EZH729AAge25uGuWokTB-11" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.terminator;whiteSpace=wrap;fontSize=18;" value="Начало" vertex="1">
+          <mxGeometry height="75" width="476" x="933" y="31" as="geometry" />
+        </mxCell>
+        <mxCell id="EZH729AAge25uGuWokTB-13" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.terminator;whiteSpace=wrap;fontSize=18;" value="Конец" vertex="1">
+          <mxGeometry height="75" width="476" x="929" y="1548" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
