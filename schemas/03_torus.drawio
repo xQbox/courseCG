@@ -1,0 +1,90 @@
+<mxfile host="app.diagrams.net">
+  <diagram name="Пересечение луч-тор" id="torus">
+    <mxGraphModel dx="2847" dy="1451" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="1169" pageHeight="1654" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="input" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Входные данные: лучи (origins, dirs),&amp;nbsp;&lt;div&gt;радиусы тора R и r&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="480" x="60" y="150" as="geometry" />
+        </mxCell>
+        <mxCell id="bound" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Отсеять лучи по ограничивающей сфере радиуса R + r" vertex="1">
+          <mxGeometry height="70" width="480" x="60" y="260" as="geometry" />
+        </mxCell>
+        <mxCell id="cand" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Есть лучи-кандидаты?" vertex="1">
+          <mxGeometry height="90" width="480" x="60" y="370" as="geometry" />
+        </mxCell>
+        <mxCell id="inf" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Пересечения нет (t = бесконечность)" vertex="1">
+          <mxGeometry height="70" width="480" x="446" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="coef" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Вычислить коэффициенты уравнения 4-й степени для каждого луча" vertex="1">
+          <mxGeometry height="70" width="480" x="-334" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="comp" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Построить сопровождающие (companion) матрицы 4×4" vertex="1">
+          <mxGeometry height="70" width="480" x="-334" y="610" as="geometry" />
+        </mxCell>
+        <mxCell id="eig" parent="1" style="shape=process;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Найти корни как собственные значения матриц" vertex="1">
+          <mxGeometry height="70" width="480" x="-334" y="720" as="geometry" />
+        </mxCell>
+        <mxCell id="minroot" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Выбрать наименьший вещественный положительный корень t" vertex="1">
+          <mxGeometry height="70" width="480" x="-334" y="830" as="geometry" />
+        </mxCell>
+        <mxCell id="output" parent="1" style="shape=parallelogram;perimeter=parallelogramPerimeter;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#000000;fontSize=18;" value="Выходные данные:&amp;nbsp;&lt;div&gt;расстояние t до пересечения&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="480" x="60" y="940" as="geometry" />
+        </mxCell>
+        <mxCell id="t1" edge="1" parent="1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="input">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="300" y="110" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t2" edge="1" parent="1" source="input" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="bound">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t3" edge="1" parent="1" source="bound" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="cand">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t4" edge="1" parent="1" source="cand" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;exitX=0;exitY=0.5;exitDx=0;exitDy=0;fontSize=18;" target="coef" value="Да">
+          <mxGeometry relative="1" x="-0.8828" y="-10" as="geometry">
+            <mxPoint as="offset" />
+            <mxPoint x="-94" y="460.0000000000002" as="sourcePoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t5" edge="1" parent="1" source="cand" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;fontSize=18;" target="inf" value="Нет">
+          <mxGeometry relative="1" x="-0.8528" y="10" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t6" edge="1" parent="1" source="coef" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="comp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t7" edge="1" parent="1" source="comp" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="eig">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t8" edge="1" parent="1" source="eig" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="minroot">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t9" edge="1" parent="1" source="minroot" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;" target="output">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="t10" edge="1" parent="1" source="inf" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontSize=18;" target="output">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="686" y="920" />
+              <mxPoint x="300" y="920" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="t11" edge="1" parent="1" source="output" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;strokeColor=#000000;rounded=0;fontSize=18;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="300" y="1050" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="gd8ovvsfplB726ZEKmY7-2" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.terminator;whiteSpace=wrap;fontSize=18;" value="Начало" vertex="1">
+          <mxGeometry height="75" width="476" x="70" y="35" as="geometry" />
+        </mxCell>
+        <mxCell id="gd8ovvsfplB726ZEKmY7-3" parent="1" style="strokeWidth=2;html=1;shape=mxgraph.flowchart.terminator;whiteSpace=wrap;fontSize=18;" value="Конец" vertex="1">
+          <mxGeometry height="75" width="476" x="66" y="1050" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

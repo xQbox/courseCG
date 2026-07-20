@@ -1,0 +1,19 @@
+digraph IDEF0 {
+  layout=neato;
+  graph [fontname="DejaVu Sans", fontsize=12];
+  node  [fontname="DejaVu Sans", fontsize=11];
+  edge  [fontname="DejaVu Sans", fontsize=10];
+
+  A0  [shape=box, style=bold, pos="0,0!", width=3.0, height=1.5,
+       label="A0\nВизуализировать\nчёрную дыру"];
+
+  in  [shape=plaintext, pos="-3.6,0!",  label="Параметры\nсцены и камеры"];
+  out [shape=plaintext, pos="3.6,0!",   label="Растровое\nизображение"];
+  ctl [shape=plaintext, pos="0,2.3!",   label="Модель Шварцшильда,\nтрассировка геодезик"];
+  mec [shape=plaintext, pos="0,-2.3!",  label="ЭВМ; C, SDL2, OpenMP"];
+
+  in  -> A0  [label="вход"];
+  ctl -> A0  [label="управление"];
+  A0  -> out [label="выход"];
+  mec -> A0  [label="механизм"];
+}

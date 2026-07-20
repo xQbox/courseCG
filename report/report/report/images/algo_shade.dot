@@ -1,0 +1,27 @@
+digraph shade {
+  graph [fontname="DejaVu Sans", fontsize=12, ranksep=0.42];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box];
+  edge  [fontname="DejaVu Sans", fontsize=10];
+
+  start [shape=ellipse, label="Начало: луч, глубина depth"];
+  trace [label="Трассировать луч (trace_ray)"];
+  kind  [shape=diamond, label="Тип попадания?"];
+  emit  [label="тень/фон → чёрный;\nдиск → цвет диска;\nисточник → цвет источника"];
+  obj   [label="Объект: локальная модель Фонга\n(с теневыми лучами)"];
+  dep   [shape=diamond, label="depth < MAX?"];
+  refl  [label="+ reflect · trace_and_shade\n(отражённый геод. луч, depth+1)"];
+  refr  [label="+ transp · trace_and_shade\n(преломлённый геод. луч, depth+1)"];
+  sum   [label="Сумма составляющих"];
+  done  [shape=ellipse, label="Конец: цвет пикселя"];
+
+  start -> trace -> kind;
+  kind -> emit [label="тень / фон /\nдиск / источник"];
+  kind -> obj  [label="объект"];
+  emit -> done;
+  obj  -> dep;
+  dep  -> refl [label="да"];
+  refl -> refr;
+  refr -> sum;
+  dep  -> sum  [label="нет"];
+  sum  -> done;
+}

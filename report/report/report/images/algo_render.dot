@@ -1,0 +1,22 @@
+digraph render {
+  graph [fontname="DejaVu Sans", fontsize=12, ranksep=0.45];
+  node  [fontname="DejaVu Sans", fontsize=11, shape=box];
+  edge  [fontname="DejaVu Sans", fontsize=10];
+
+  start [shape=ellipse, label="Начало"];
+  basis [label="Предрасчёт базиса камеры\n(один раз на кадр)"];
+  loop  [shape=box, style=rounded, label="Цикл по пикселям (x, y)"];
+  ray   [label="Сгенерировать первичный\nлуч (origin, dir)"];
+  init  [label="Инициализировать геодезику\nи энергию E"];
+  trace [label="Трассировать луч до развязки\n(trace_ray)"];
+  color [label="Определить цвет по типу\nпопадания (тень / диск /\nисточник / фон)"];
+  store [label="Записать цвет в буфер кадра"];
+  more  [shape=diamond, label="Остались\nпиксели?"];
+  out   [label="Вывести кадр (окно / файл)"];
+  done  [shape=ellipse, label="Конец"];
+
+  start -> basis -> loop -> ray -> init -> trace -> color -> store -> more;
+  more -> loop [label="да"];
+  more -> out  [label="нет"];
+  out -> done;
+}
